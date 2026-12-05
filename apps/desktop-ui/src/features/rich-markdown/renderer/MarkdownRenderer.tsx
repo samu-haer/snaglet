@@ -289,10 +289,13 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
             );
           return (
             <div className={styles.codeBlock}>
+              <div className={styles.codeHeader}>
+                <span className={styles.codeLanguage}>{language || 'Plain text'}</span>
+                <CodeCopyButton source={source} />
+              </div>
               <pre {...rest} {...WHEEL_SCROLL_X_PROPS}>
                 {children}
               </pre>
-              <CodeCopyButton source={source} />
             </div>
           );
         }
