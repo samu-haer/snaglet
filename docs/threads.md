@@ -41,6 +41,10 @@ Every agent in a thread adds to the cost of each message, so agents keep the roo
   copy and your original is kept. One that can't shrink enough (over 100 megapixels) is left out,
   and the model is told so.
 
+- Inline image cards load thumbnails up to 800 pixels per side, including animated GIF and WebP
+  images. Open the preview to see the original. An image that cannot be decoded safely shows an
+  error in its inline card.
+
 ### When agents stop
 
 Bracketed lines in the chat say why agents stopped:
@@ -140,6 +144,14 @@ Tables:
 - Every full thread delete runs through `withThreadExecutionPurge`, which calls
   `homeThreadGuard.ts` first: deleting or archiving a home thread answers 403, moving it into a
   project 400. Deleting the agent is the one exception.
+
+## Previewing a file from a message
+
+- File paths such as `/samples/video.mp4` and `[Watch](file:/samples/video.mp4)` become clickable file links in chat. Windows drive-letter paths work too. Put paths with spaces in quotes (`"/samples/sample audio.mp3"`) or a link (`[Listen](file:/samples/sample%20audio.mp3)`). Paths written without quotes stop at whitespace and need a file extension. Links to files on another computer are not supported.
+- Click a file link to preview it inside Snaglet. In the desktop app, project files and other files on this computer open without an extra folder prompt. Previewing a file does not add it to search or let agents read it. Files that are missing or that Snaglet cannot read show as unavailable.
+- To insert a file link, choose **Link file** in the message composer. This selects only that file, not the rest of its folder. Canceling the file picker adds nothing.
+- Text files show their contents, and Markdown files show formatted text. In project Markdown, relative links and images stay within the project folder, and web links open in your browser. Markdown files opened outside a linked project do not open links or load other files. Supported images, SVGs, audio, video, and PDFs also open in the preview. The original message stays unchanged. Local files outside linked project folders require the desktop app.
+- Links beginning with `file:///`, such as `[Watch](file:///samples/video.mp4)`, open outside the preview. On macOS, Snaglet opens them in Safari. On other desktop platforms, copy the link address into your browser. Web browsers may block these links.
 
 ## Related
 
