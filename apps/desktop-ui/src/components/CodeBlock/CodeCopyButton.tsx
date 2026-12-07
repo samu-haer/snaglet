@@ -1,11 +1,16 @@
 import { CopyToClipboardButton } from '@desktop/components/CopyToClipboardButton';
 import { showToast } from '@desktop/utils/toast';
-import styles from './MarkdownRenderer.module.scss';
+import styles from './CodeCopyButton.module.scss';
 
-export function CodeCopyButton({ source }: { source: string }) {
+interface CodeCopyButtonProps {
+  source: string;
+  variant: 'header' | 'toolbar';
+}
+
+export function CodeCopyButton({ source, variant }: CodeCopyButtonProps) {
   return (
     <CopyToClipboardButton
-      className={styles.copyCode}
+      className={styles[variant]}
       value={source}
       aria-label="Copy code"
       idleTitle="Copy code"

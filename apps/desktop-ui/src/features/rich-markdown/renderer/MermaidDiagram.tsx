@@ -12,7 +12,7 @@ import {
 import { findNodeTitle } from '@desktop/pages/Dashboard/chrome/PathHeader/nodeAncestors';
 import { WHEEL_SCROLL_X_PROPS } from '@desktop/utils/horizontalWheelScroll';
 import { Chip } from './Chip';
-import { CodeCopyButton } from './CodeCopyButton';
+import { CodeCopyButton } from '@desktop/components/CodeBlock';
 import {
   extractMermaidChips,
   mermaidChipSlot,
@@ -247,7 +247,7 @@ export function MermaidDiagram({
           </p>
         )}
         <div className={styles.actions}>
-          {showCopy && <CodeCopyButton source={source} />}
+          {showCopy && <CodeCopyButton source={source} variant="toolbar" />}
           {displayed && (
             <Tooltip label="Open larger" side="top">
               <Button
