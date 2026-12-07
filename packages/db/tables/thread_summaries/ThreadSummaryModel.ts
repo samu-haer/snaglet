@@ -125,19 +125,6 @@ class ThreadSummaryModelClass extends Model<ThreadSummaryRow> {
     `.trim();
   }
 
-  /**
-   * Override base Model.list so the custom projection is used.
-   */
-  override async list(opts?: { limit?: number; offset?: number }): Promise<ThreadSummaryRow[]> {
-    const limit = opts?.limit ?? 100;
-    const offset = opts?.offset ?? 0;
-    const { rows } = await this.pool.query<ThreadSummaryRawRow>(
-      `${this.summarySelect} ORDER BY ts.created_at DESC LIMIT $1 OFFSET $2`,
-      [limit, offset]
-    );
-    return rows.map(toThreadSummaryRow);
-  }
-
   /** Get the current summary for a specific agent in a thread. */
   async getByThreadAndAgent(threadId: string, agentId: string): Promise<ThreadSummaryRow | null> {
     const { rows } = await this.pool.query<ThreadSummaryRawRow>(
@@ -195,8 +182,8 @@ class ThreadSummaryModelClass extends Model<ThreadSummaryRow> {
 
   /**
    * Get the full history of summaries scoped to a single (thread, agent)
-   * pair, newest first. Backs the per-agent "thread summaries" panel in
-   * thread settings → Agents tab. Distinct from `getHistoryByThread`
+   * pair, newest first. Backs the Summaries list in the agent's popover
+   * above the thread's composer. Distinct from `getHistoryByThread`
    * because that one returns every summary across all participating
    * agents; this one narrows by agent_id (and excludes the shared,
    * agent_id IS NULL summaries by design — the panel is the *agent's*

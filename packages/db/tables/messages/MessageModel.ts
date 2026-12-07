@@ -336,30 +336,6 @@ class MessageModelClass extends Model<MessageRow, MessageInsert, MessageUpdate> 
   }
 
   /**
-   * Append-only perception slice: messages from a
-   * start offset forward, ascending — the offset message itself included.
-   * Returns [] when the offset message no longer exists in this thread;
-   * callers treat that as "no offset" and re-anchor.
-   */
-  async listByThreadFromMessage(
-    threadId: string,
-    fromMessageId: string,
-    limit: number
-  ): Promise<MessageRow[]> {
-    return this.query<MessageRow>(
-      `${this.messageSelect}
-        WHERE m.thread_id = $1
-          AND (m.created_at, m.id) >= (
-            SELECT m2.created_at, m2.id FROM ${this.qualifiedTable} m2
-             WHERE m2.id = $2 AND m2.thread_id = $1
-          )
-        ORDER BY m.created_at ASC, m.id ASC
-        LIMIT $3`,
-      [threadId, fromMessageId, limit]
-    );
-  }
-
-  /**
    * Load the most recent N messages for a thread (ordered oldest-first).
    * Use this instead of listByThreadId when full history is not needed.
    */
@@ -605,6 +581,32 @@ class MessageModelClass extends Model<MessageRow, MessageInsert, MessageUpdate> 
   }
 
   /**
+   * The user id of the one person who wrote the thread's user messages, or
+   * null when nobody did or the author is unclear: two different users, or a
+   * message from an external sender (a client key or an unresolved `from`
+   * label, both stored under the local user). Automation prompts and event
+   * rows are not anyone's writing and are skipped.
+   */
+  async findSoleHumanAuthorId(threadId: string): Promise<string | null> {
+    const row = await this.queryOne<{ userId: string | null }>(
+      `SELECT MIN(user_id) AS user_id
+         FROM ${this.qualifiedTable}
+        WHERE thread_id = $1
+          AND role = 'user'
+          AND message_type = 'message'
+          AND user_id IS NOT NULL
+          AND NOT (COALESCE(metadata, '{}'::jsonb) ? 'automation')
+       HAVING COUNT(DISTINCT user_id) = 1
+          AND NOT bool_or(
+                external_sender IS NOT NULL
+                OR COALESCE(metadata, '{}'::jsonb) ? 'externalSender'
+              )`,
+      [threadId]
+    );
+    return row?.userId ?? null;
+  }
+
+  /**
    * Insert an author-less `thread_event` row: role='user', no user_id and no
    * agent_id, message_type='thread_event'. This is machine narration of
    * thread-variable state (roster/dispatch-mode changes, the turn-zero line),
@@ -755,18 +757,6 @@ class MessageModelClass extends Model<MessageRow, MessageInsert, MessageUpdate> 
     return this.queryOne<MessageRow>(`${this.messageSelect} WHERE m.id = $1`, [id]);
   }
 
-  /**
-   * Override base Model.list so the custom projection is used.
-   */
-  override async list(opts?: { limit?: number; offset?: number }): Promise<MessageRow[]> {
-    const limit = opts?.limit ?? 100;
-    const offset = opts?.offset ?? 0;
-    return this.query<MessageRow>(
-      `${this.messageSelect} ORDER BY m.created_at DESC LIMIT $1 OFFSET $2`,
-      [limit, offset]
-    );
-  }
-
   async create(input: MessageInsert): Promise<MessageRow> {
     // Role is required and must agree with authorship. The DB CHECK
     // `messages_role_matches_author` will also reject mismatches, but we
@@ -798,17 +788,6 @@ class MessageModelClass extends Model<MessageRow, MessageInsert, MessageUpdate> 
   async update(id: string, input: MessageUpdate): Promise<MessageRow | null> {
     const folded = this.foldMetadata(input as unknown as Record<string, unknown>);
     return super.update(id, folded as unknown as MessageUpdate);
-  }
-
-  /**
-   * List messages on a thread in chronological order.
-   * Ordering uses public.messages.created_at.
-   */
-  async listByThread(threadId: string): Promise<MessageRow[]> {
-    return this.query<MessageRow>(
-      `${this.messageSelect} WHERE m.thread_id = $1 ORDER BY m.created_at ASC`,
-      [threadId]
-    );
   }
 
   /**
