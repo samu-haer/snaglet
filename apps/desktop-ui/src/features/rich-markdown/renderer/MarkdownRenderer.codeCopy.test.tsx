@@ -6,14 +6,14 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 vi.mock('@desktop/utils/toast', () => ({ showToast: vi.fn() }));
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, 'clipboard');
   vi.useRealTimers();
 });
 
 it('copies only the selected block with its original whitespace and nested fences', async () => {
   vi.useFakeTimers();
   const writeText = vi.fn().mockResolvedValue(undefined);
-  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   const source = '    你好\n\n\tline  \n```text\ninside\n```\n';
   const content = ['`inline`', '```', 'A', '```', '````markdown', source, '````'].join('\n');
   render(<MarkdownRenderer content={content} />);
@@ -29,7 +29,7 @@ it('copies only the selected block with its original whitespace and nested fence
 
 it('allows a retry after the clipboard rejects a write', async () => {
   const writeText = vi.fn().mockResolvedValue(undefined);
-  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   render(<MarkdownRenderer content={'~~~\nB\n~~~'} />);
   const button = screen.getByRole('button', { name: 'Copy code' });
   await act(async () => fireEvent.click(button));

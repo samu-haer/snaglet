@@ -9,7 +9,7 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Rendered Markdown code blocks have a Copy button, including the source of Mermaid diagrams.
+- Code blocks in read-only Markdown have a Copy button. On Mermaid diagrams, it copies the diagram source.
 
 ## [1.0.2] - 2026-12-06
 
